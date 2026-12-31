@@ -6,7 +6,7 @@
 use anyhow::{bail, Context, Result};
 use indexmap::IndexMap;
 use serde_json::Value;
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Default, Clone, Debug)]
@@ -45,7 +45,7 @@ impl Package {
             dev_dependencies: string_map(v.get("devDependencies")),
             optional_dependencies: string_map(v.get("optionalDependencies")),
             peer_dependencies: string_map(v.get("peerDependencies")),
-            peer_optional: HashSet::new(),
+            peer_optional: HashSet::default(),
             workspaces: None,
             bundle_dependencies: Vec::new(),
         };
@@ -484,7 +484,7 @@ impl Tree {
             path: prefix.clone(),
             nodes: Vec::new(),
             edges: Vec::new(),
-            by_location: HashMap::new(),
+            by_location: HashMap::default(),
             by_package_name: IndexMap::new(),
         };
 
@@ -499,7 +499,7 @@ impl Tree {
             links_in: Vec::new(),
             parent: None,
             fs_parent: None,
-            children: HashMap::new(),
+            children: HashMap::default(),
             edges_out: IndexMap::new(),
             edges_in: Vec::new(),
             dev: false,
@@ -536,7 +536,7 @@ impl Tree {
                 links_in: Vec::new(),
                 parent: None,
                 fs_parent: None,
-                children: HashMap::new(),
+                children: HashMap::default(),
                 edges_out: IndexMap::new(),
                 edges_in: Vec::new(),
                 dev,
@@ -567,7 +567,7 @@ impl Tree {
                 links_in: Vec::new(),
                 parent: None,
                 fs_parent: None,
-                children: HashMap::new(),
+                children: HashMap::default(),
                 edges_out: IndexMap::new(),
                 edges_in: Vec::new(),
                 dev: t.dev,
@@ -798,7 +798,7 @@ impl Tree {
     }
 
     fn calc_dep_flags(&mut self) {
-        let mut seen: HashSet<usize> = HashSet::new();
+        let mut seen: HashSet<usize> = HashSet::default();
         let mut queue = vec![0usize];
         while let Some(node) = queue.pop() {
             seen.insert(node);

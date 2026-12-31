@@ -8,7 +8,7 @@
 use regex::Regex;
 use std::cell::RefCell;
 use std::cmp::Ordering;
-use std::collections::HashMap;
+use rustc_hash::FxHashMap as HashMap;
 use std::rc::Rc;
 use std::sync::LazyLock;
 
@@ -337,9 +337,9 @@ impl SemVer {
 
 thread_local! {
     // index 0: strict, 1: loose
-    static SEMVER_CACHE: RefCell<[HashMap<String, Option<Rc<SemVer>>>; 2]> = RefCell::new([HashMap::new(), HashMap::new()]);
-    static RANGE_CACHE: RefCell<HashMap<Opts, HashMap<String, Option<Rc<Range>>>>> = RefCell::new(HashMap::new());
-    static SIMPLE_RANGE_CACHE: RefCell<HashMap<Opts, HashMap<String, Result<Rc<Vec<Comparator>>, String>>>> = RefCell::new(HashMap::new());
+    static SEMVER_CACHE: RefCell<[HashMap<String, Option<Rc<SemVer>>>; 2]> = RefCell::new([HashMap::default(), HashMap::default()]);
+    static RANGE_CACHE: RefCell<HashMap<Opts, HashMap<String, Option<Rc<Range>>>>> = RefCell::new(HashMap::default());
+    static SIMPLE_RANGE_CACHE: RefCell<HashMap<Opts, HashMap<String, Result<Rc<Vec<Comparator>>, String>>>> = RefCell::new(HashMap::default());
 }
 
 /// Cached `new SemVer(version, opts)`; `None` where JS would throw.
@@ -377,14 +377,21 @@ pub fn compare(a: &str, b: &str, opts: Opts) -> Option<Ordering> {
 /// functions/sort.js — stable sort by compareBuild. Unparsable entries are
 /// dropped (JS would throw here).
 pub fn sort(list: &mut Vec<String>, opts: Opts) {
+    let parsed = sort_parsed(std::mem::take(list), opts);
+    list.extend(parsed.into_iter().map(|(_, v)| v));
+}
+
+/// `sort` that also hands back each version's parse, so callers that go on
+/// to test every version against ranges don't look each one up again.
+pub fn sort_parsed(list: Vec<String>, opts: Opts) -> Vec<(Rc<SemVer>, String)> {
     let mut parsed: Vec<(Rc<SemVer>, String)> = Vec::with_capacity(list.len());
-    for v in list.drain(..) {
+    for v in list {
         if let Some(p) = parse_cached(&v, opts) {
             parsed.push((p, v));
         }
     }
     parsed.sort_by(|a, b| a.0.compare(&b.0).then_with(|| a.0.compare_build(&b.0)));
-    list.extend(parsed.into_iter().map(|(_, v)| v));
+    parsed
 }
 
 // ---------------------------------------------------------------------------

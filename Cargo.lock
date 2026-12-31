@@ -738,7 +738,7 @@ dependencies = [
 
 [[package]]
 name = "na"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "bytes",
@@ -748,6 +748,7 @@ dependencies = [
  "indexmap",
  "regex",
  "reqwest",
+ "rustc-hash",
  "serde",
  "serde_json",
  "tokio",

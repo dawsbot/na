@@ -19,7 +19,7 @@ mod semver;
 mod tree;
 
 use clap::Parser;
-use std::collections::HashSet;
+use rustc_hash::FxHashSet as HashSet;
 use std::io::IsTerminal;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};

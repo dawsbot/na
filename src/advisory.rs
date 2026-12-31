@@ -6,7 +6,8 @@
 use crate::registry::{Manifest, Packument};
 use crate::semver::{self, has_dash, LOOSE_PRE};
 use serde_json::Value;
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
+use std::rc::Rc;
 use std::sync::{Arc, Mutex, RwLock};
 
 /// One entry from the bulk advisory response.
@@ -67,6 +68,8 @@ pub struct Advisory {
     pub packument: Arc<Packument>,
     /// All known versions of `name`, semver-sorted.
     pub versions: Vec<String>,
+    /// `versions[i]` parsed, so range tests skip the parse cache.
+    parsed_versions: Vec<Rc<semver::SemVer>>,
     source_adv: Option<Arc<Advisory>>,
     range: RwLock<String>,
     vulnerable: Mutex<Vec<String>>,
@@ -101,12 +104,13 @@ impl Advisory {
             cvss: src.cvss.clone(),
             packument,
             versions: Vec::new(),
+            parsed_versions: Vec::new(),
             source_adv: None,
             range: RwLock::new(src.vulnerable_versions.clone()),
             vulnerable: Mutex::new(Vec::new()),
-            vulnerable_set: RwLock::new(HashSet::new()),
-            version_memo: RwLock::new(HashMap::new()),
-            spec_memo: RwLock::new(HashMap::new()),
+            vulnerable_set: RwLock::new(HashSet::default()),
+            version_memo: RwLock::new(HashMap::default()),
+            spec_memo: RwLock::new(HashMap::default()),
         };
         Arc::new(adv.load())
     }
@@ -127,12 +131,13 @@ impl Advisory {
             cvss: source.cvss.clone(),
             packument,
             versions: Vec::new(),
+            parsed_versions: Vec::new(),
             source_adv: Some(source),
             range: RwLock::new(String::new()),
             vulnerable: Mutex::new(Vec::new()),
-            vulnerable_set: RwLock::new(HashSet::new()),
-            version_memo: RwLock::new(HashMap::new()),
-            spec_memo: RwLock::new(HashMap::new()),
+            vulnerable_set: RwLock::new(HashSet::default()),
+            version_memo: RwLock::new(HashMap::default()),
+            spec_memo: RwLock::new(HashMap::default()),
         };
         Arc::new(adv.load())
     }
@@ -151,8 +156,9 @@ impl Advisory {
 
     /// `load(cached = {}, packument)` for a fresh (uncached) calculation.
     fn load(mut self) -> Advisory {
-        let mut versions: Vec<String> = self.packument.versions.keys().cloned().collect();
-        semver::sort(&mut versions, LOOSE_PRE);
+        let versions: Vec<String> = self.packument.versions.keys().cloned().collect();
+        let (parsed, versions) = semver::sort_parsed(versions, LOOSE_PRE).into_iter().unzip();
+        self.parsed_versions = parsed;
         self.versions = versions;
         // not cached: everything gets (re)tested
         self.test_versions(&self.versions.clone());
@@ -292,8 +298,8 @@ impl Advisory {
 
     fn test_spec_inner(&self, spec: &str) -> bool {
         let Ok(range) = semver::Range::parse(spec, LOOSE_PRE) else { return true };
-        for v in &self.versions {
-            if !range.test_str(v) {
+        for (v, p) in self.versions.iter().zip(&self.parsed_versions) {
+            if v.is_empty() || !range.test(p) {
                 continue;
             }
             if !self.test_version(v, None) {
@@ -310,7 +316,6 @@ impl Advisory {
             return;
         }
         // set of lists of versions
-        use std::rc::Rc;
         let mut parsed: Vec<Rc<semver::SemVer>> =
             versions.iter().filter_map(|v| semver::parse_cached(v, LOOSE_PRE)).collect();
         parsed.sort_by(|a, b| a.compare(b).then_with(|| a.compare_build(b)));

@@ -6,7 +6,7 @@
 # Options (environment variables):
 #   NA_INSTALL_DIR  where to put the binary (default: /usr/local/bin if writable,
 #                   otherwise ~/.local/bin)
-#   NA_VERSION      release tag to install, e.g. v0.2.0 (default: latest)
+#   NA_VERSION      release tag to install, e.g. v0.2.1 (default: latest)
 set -eu
 
 REPO="dawsbot/na"

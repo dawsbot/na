@@ -36,7 +36,7 @@ This downloads the prebuilt binary for your platform from the
 [latest release](https://github.com/dawsbot/na/releases/latest), checks its
 SHA-256 against the release's `checksums.txt`, and installs it to
 `/usr/local/bin` if that is writable, otherwise `~/.local/bin`. Set
-`NA_INSTALL_DIR` to choose the directory and `NA_VERSION=v0.2.0` to pin a
+`NA_INSTALL_DIR` to choose the directory and `NA_VERSION=v0.2.1` to pin a
 release. Prebuilt binaries exist for macOS (Apple Silicon and Intel), Linux
 (x86_64 and arm64, fully static) and Windows x86_64. Node.js is not required.
 

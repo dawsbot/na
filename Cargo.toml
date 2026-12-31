@@ -1,6 +1,6 @@
 [package]
 name = "na"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "npm audit, byte-for-byte, without Node.js"
 license = "MIT"
@@ -19,6 +19,7 @@ indexmap = { version = "2", features = ["serde"] }
 regex = "1"
 flate2 = "1"
 bytes = "1"
+rustc-hash = "2"
 
 [profile.release]
 lto = true

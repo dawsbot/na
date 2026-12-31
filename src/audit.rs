@@ -13,7 +13,7 @@ use crate::tree::Tree;
 use anyhow::Result;
 use indexmap::IndexMap;
 use serde_json::{json, Map, Value};
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 use futures::stream::{FuturesUnordered, StreamExt};
@@ -191,7 +191,7 @@ impl Calculator {
     /// packument downloads with the CPU work.
     async fn calculate_all(&mut self, items: Vec<(String, Source)>) {
         let mut tasks = FuturesUnordered::new();
-        let mut scheduled: HashSet<String> = HashSet::new();
+        let mut scheduled: HashSet<String> = HashSet::default();
         for (name, source) in items {
             let key = Calculator::key(&name, &source);
             if self.memo.contains_key(&key) || !scheduled.insert(key.clone()) {
@@ -232,7 +232,7 @@ impl Calculator {
 
 impl AuditReport {
     pub fn empty() -> AuditReport {
-        AuditReport { vulns: Vec::new(), by_name: HashMap::new() }
+        AuditReport { vulns: Vec::new(), by_name: HashMap::default() }
     }
 
     pub fn len(&self) -> usize {
@@ -604,7 +604,7 @@ pub async fn run(
 
     let mut calc = Calculator {
         registry: registry.clone(),
-        memo: HashMap::new(),
+        memo: HashMap::default(),
         next_uid: 1,
         blocked_awaits: 0,
         wait_ns: 0,
@@ -617,7 +617,7 @@ pub async fn run(
         bulk.into_iter().map(|(n, a)| (n, Arc::new(a))).collect();
     calc.calculate_all(bulk.iter().map(|(n, a)| (n.clone(), Source::Bulk(a.clone()))).collect()).await;
     let mut advisories: Vec<Arc<Advisory>> = Vec::new();
-    let mut adv_uids: HashSet<usize> = HashSet::new();
+    let mut adv_uids: HashSet<usize> = HashSet::default();
     for (name, adv) in &bulk {
         let a = calc.get(name, &Source::Bulk(adv.clone()));
         if adv_uids.insert(a.uid) {
@@ -625,7 +625,7 @@ pub async fn run(
         }
     }
 
-    let mut seen: HashSet<String> = HashSet::new();
+    let mut seen: HashSet<String> = HashSet::default();
     let mut i = 0;
     while i < advisories.len() {
         let advisory = advisories[i].clone();
